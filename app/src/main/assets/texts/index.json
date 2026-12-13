@@ -217,6 +217,27 @@
     "group": "christian"
   },
   {
+    "id": "unspoken-sermons",
+    "title": "Unspoken Sermons",
+    "author": "George MacDonald",
+    "file": "unspoken-sermons.txt",
+    "group": "christian"
+  },
+  {
+    "id": "phantastes",
+    "title": "Phantastes",
+    "author": "George MacDonald",
+    "file": "phantastes.txt",
+    "group": "christian"
+  },
+  {
+    "id": "humility",
+    "title": "Humility",
+    "author": "Andrew Murray",
+    "file": "humility.txt",
+    "group": "christian"
+  },
+  {
     "id": "retrospect",
     "title": "A Retrospect",
     "author": "J. Hudson Taylor",
