@@ -304,7 +304,7 @@ private fun LibraryScreen(vm: EruditioViewModel, modifier: Modifier) {
     ) {
         Text("Library", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = 16.dp))
         Text(
-            "30 classics, bundled and offline",
+            "${vm.texts.size} classics, bundled and offline",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
