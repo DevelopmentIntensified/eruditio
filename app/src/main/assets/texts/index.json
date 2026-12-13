@@ -182,6 +182,41 @@
     "group": "christian"
   },
   {
+    "id": "heretics",
+    "title": "Heretics",
+    "author": "G. K. Chesterton",
+    "file": "heretics.txt",
+    "group": "christian"
+  },
+  {
+    "id": "orthodoxy",
+    "title": "Orthodoxy",
+    "author": "G. K. Chesterton",
+    "file": "orthodoxy.txt",
+    "group": "christian"
+  },
+  {
+    "id": "everlasting-man",
+    "title": "The Everlasting Man",
+    "author": "G. K. Chesterton",
+    "file": "everlasting-man.txt",
+    "group": "christian"
+  },
+  {
+    "id": "whats-wrong",
+    "title": "What's Wrong with the World",
+    "author": "G. K. Chesterton",
+    "file": "whats-wrong.txt",
+    "group": "christian"
+  },
+  {
+    "id": "thursday",
+    "title": "The Man Who Was Thursday",
+    "author": "G. K. Chesterton",
+    "file": "thursday.txt",
+    "group": "christian"
+  },
+  {
     "id": "retrospect",
     "title": "A Retrospect",
     "author": "J. Hudson Taylor",

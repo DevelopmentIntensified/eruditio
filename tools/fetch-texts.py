@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the 30 public-domain texts for Eruditio (ticket 05).
+"""Fetch the bundled public-domain texts for Eruditio (ticket 05).
 
 Downloads each text from Project Gutenberg's plain-text endpoint, strips PG
 branding per PG's developer guidance (they charge royalties if the PG name is
@@ -43,6 +43,11 @@ SOURCES = [
     ("kjv-ecclesiastes", 10, "Ecclesiastes", "KJV", "christian"),
     ("kjv-john", 10, "The Gospel of John", "KJV", "christian"),
     ("kjv-matthew", 10, "The Gospel of Matthew", "KJV", "christian"),
+    ("heretics", 470, "Heretics", "G. K. Chesterton", "christian"),
+    ("orthodoxy", 130, "Orthodoxy", "G. K. Chesterton", "christian"),
+    ("everlasting-man", 65688, "The Everlasting Man", "G. K. Chesterton", "christian"),
+    ("whats-wrong", 1717, "What's Wrong with the World", "G. K. Chesterton", "christian"),
+    ("thursday", 1695, "The Man Who Was Thursday", "G. K. Chesterton", "christian"),
     ("retrospect", 26744, "A Retrospect", "J. Hudson Taylor", "biography"),
     ("woolman", 22613, "The Journal of John Woolman", "John Woolman", "biography"),
     ("carey", 2056, "The Life of William Carey", "George Smith", "biography"),
@@ -50,6 +55,7 @@ SOURCES = [
 ]
 
 START = re.compile(r"^\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG EBOOK.*$", re.I | re.M)
+TAIL = re.compile(r"\n\s*End of (the |this )?Project Gutenberg.*$", re.I | re.S)
 END = re.compile(r"^\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG EBOOK.*$", re.I | re.M)
 
 
@@ -65,6 +71,9 @@ def strip_branding(text: str) -> str:
     if not start or not end:
         raise ValueError("PG markers not found")
     body = text[start.end(): end.start()]
+    # Older PG files repeat the name in a trailing "End of the Project
+    # Gutenberg EBook of ..." line inside the markers; drop it too.
+    body = TAIL.sub("", body.rstrip())
     return body.strip() + "\n"
 
 
@@ -124,7 +133,7 @@ def main(outdir: str) -> None:
             print(f"FAIL {slug:16s} pg{gid}: {e}")
         time.sleep(0.4)  # gentle on the source
     (texts_dir / "index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
-    print(f"\n{len(index)}/30 bundled; {len(failures)} failures")
+    print(f"\n{len(index)}/{len(SOURCES)} bundled; {len(failures)} failures")
     if failures:
         sys.exit(1)
 
