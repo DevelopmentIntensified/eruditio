@@ -17,3 +17,4 @@ tools/catalog.rdf.bz2
 /pgsearch.html
 /s1.html
 /s2.html
+__pycache__/
