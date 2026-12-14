@@ -115,26 +115,6 @@ class ReaderActivity : androidx.activity.ComponentActivity() {
         flushPosition = flush
     }
 
-    /**
-     * Checkpoint-pause leave path (ticket 14): clear the flush synchronously so
-     * the pause-time onPause cannot overwrite the checkpoint save, then finish.
-     * When this reader is the task ROOT — an interception-initiated session:
-     * the pause overlay starts it with FLAG_ACTIVITY_NEW_TASK and finishes
-     * itself, leaving no shell beneath — bring the shell back explicitly so
-     * the user lands on Home/Today instead of dropping to the launcher.
-     * With a shell beneath (in-app sessions), plain finish() returns to it and
-     * App.kt consumes pauseToHome.
-     */
-    internal fun leaveAtCheckpoint(gleaningSessionId: Long? = null) {
-        flushPosition = null
-        if (gleaningSessionId != null) {
-            startActivity(GleaningActivity.intent(this, gleaningSessionId))
-        } else if (isTaskRoot) {
-            returnToTodayAndSelect(this)
-        }
-        finish()
-    }
-
     override fun onResume() {
         super.onResume()
         readingSince = System.currentTimeMillis()
@@ -209,8 +189,8 @@ private fun ReaderScreen(container: AppContainer, sessionId: Long) {
         )
     }
 
-    // The activity owns pause-time flush wiring and the checkpoint leave path;
-    // the body reaches both through callbacks instead of downcasting Compose.
+    // The activity owns pause-time flush wiring; the body reaches it through a
+    // callback instead of downcasting Compose.
     val activity = context as? ReaderActivity
     val current = loaded.value
     if (current == null) {
@@ -220,7 +200,6 @@ private fun ReaderScreen(container: AppContainer, sessionId: Long) {
             container = container,
             loaded = current,
             onRegisterFlush = { flush -> activity?.registerFlush(flush) },
-            onLeave = { completedSessionId -> activity?.leaveAtCheckpoint(completedSessionId) },
             onCompleted = { completed ->
                 context.startActivity(GleaningActivity.intent(context, completed.sessionId))
                 (context as? Activity)?.finish()
@@ -235,7 +214,6 @@ private fun ReadingBody(
     container: AppContainer,
     loaded: Loaded,
     onRegisterFlush: (flush: (() -> Unit)?) -> Unit,
-    onLeave: (Long?) -> Unit,
     onCompleted: (CompletedSession) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -282,59 +260,6 @@ private fun ReadingBody(
         }
     }
 
-    // A checkpoint is "on screen" while any currently visible item carries the
-    // checkpoint spacing; the chip shows for the nearest (topmost) one only.
-    // Visible list indexes are translated back to TEXT-item space first.
-    val visibleCheckpoint by remember(listState, loaded) {
-        derivedStateOf {
-            listState.layoutInfo.visibleItemsInfo
-                .asSequence()
-                .map { readerText.textIndexOf(it.index) }
-                .filter { readerText.isCheckpoint(it) }
-                .minOrNull()
-        }
-    }
-
-    // Ticket 20: ALL on-screen checkpoint dots breathe — the visible TEXT-index
-    // window (not just the topmost checkpoint) gates the animation; dots off
-    // screen stay quiet. The pause chip below keeps its topmost-visible rule.
-    val visibleTextWindow by remember(listState, loaded) {
-        derivedStateOf {
-            val info = listState.layoutInfo.visibleItemsInfo
-            if (info.isEmpty()) null
-            else readerText.textIndexOf(info.minOf { it.index })..readerText.textIndexOf(info.maxOf { it.index })
-        }
-    }
-
-    // Pause at a checkpoint: the session completes AT that checkpoint (the next
-    // one bounds the segment), the resume point is the checkpoint line itself,
-    // and the gleaning flow takes over before the reader finishes.
-    fun pauseAtCheckpoint(checkpoint: Int) {
-        // Hardening: cancel the pending debounced save and suppress the
-        // pause-time flush synchronously, so neither can overwrite the
-        // checkpoint position after it lands.
-        saveJob?.cancel()
-        onRegisterFlush(null)
-        val end = readerText.segmentEndAfter(checkpoint)
-        scope.launch {
-            container.positions.save(loaded.textId, items[checkpoint].startChar)
-            // ADR-0006: the hand-off row is written BEFORE the session completes,
-            // so "completed" always implies "a reflection is owed".
-            when (container.gleaningCoordinator.preparePending(loaded.sessionId, end)) {
-                GleaningHandoff.PREPARED -> {
-                    val completed = container.sessions.completeSession(loaded.sessionId, end)
-                    onLeave(completed?.sessionId)
-                }
-                GleaningHandoff.ALREADY_HANDLED -> {
-                    container.pauseToHome.value = true
-                    onLeave(null)
-                }
-                // No durable prompt means no completion: the reader stays put.
-                GleaningHandoff.UNAVAILABLE -> Unit
-            }
-        }
-    }
-
     // Rail state: checkpoint item indexes and the togglable on/off.
     val railEnabled by container.reading.railEnabled.collectAsState()
     val checkpointIndexes = remember(items) {
@@ -370,20 +295,23 @@ private fun ReadingBody(
         }
     }
 
+    /** Highlights the pressed word; on an already-highlighted word it lifts the highlight. */
     fun addHighlight(context: MarkMenuContext) {
         val item = items[context.textIndex]
         val start = item.startChar + context.word.first
         val end = item.startChar + context.word.last + 1
         scope.launch {
-            if (marks.none {
-                    it.kind == AnnotationKind.HIGHLIGHT && it.startChar == start && it.endChar == end
-                }
-            ) {
+            val overlapping = marks.filter {
+                it.kind == AnnotationKind.HIGHLIGHT && it.startChar < end && it.endChar > start
+            }
+            if (overlapping.isNotEmpty()) {
+                overlapping.forEach { container.annotations.drop(it.id) }
+            } else {
                 container.annotations.keep(
                     AnnotationDraft(loaded.textId, AnnotationKind.HIGHLIGHT, start, end),
                 )
-                refreshMarks()
             }
+            refreshMarks()
             markMenu = null
         }
     }
@@ -465,50 +393,6 @@ private fun ReadingBody(
                     Modifier.fillMaxWidth()
                         .padding(top = if (textIndex > 0 && item.startsParagraph) 14.dp else 0.dp),
                 ) {
-                    // Constant 18dp start gutter; checkpoint rows carry a 9dp
-                    // dot, every row indents alike so the text edge stays put.
-                    // Checkpoints count TEXT items: the plate shifts the list
-                    // index but never the checkpoint rhythm. Ticket 20 variant
-                    // B: every dot whose TEXT index is on screen breathes in
-                    // the accent color; the rest stay quiet (muted outline).
-                    Box(Modifier.width(18.dp)) {
-                        if (readerText.isCheckpoint(textIndex)) {
-                            if (visibleTextWindow?.contains(textIndex) == true) {
-                                val accent = MaterialTheme.colorScheme.tertiary
-                                val breathe = rememberInfiniteTransition(label = "checkpoint-dot")
-                                val p by breathe.animateFloat(
-                                    initialValue = 0f,
-                                    targetValue = 1f,
-                                    animationSpec = infiniteRepeatable(
-                                        tween(1600, easing = FastOutSlowInEasing),
-                                    ),
-                                    label = "breath-progress",
-                                )
-                                Canvas(
-                                    Modifier.align(Alignment.TopCenter)
-                                        .padding(top = 16.dp)
-                                        .size(9.dp),
-                                ) {
-                                    val r = size.minDimension / 2f
-                                    // 1 -> 1.25 -> 1, a soft ring fading out underneath.
-                                    val cycle = 1f - kotlin.math.abs(1f - 2f * p)
-                                    val scale = 1f + 0.25f * cycle
-                                    drawCircle(
-                                        color = accent.copy(alpha = 0.5f * (1f - cycle)),
-                                        radius = r * scale + 5.dp.toPx() * cycle,
-                                    )
-                                    drawCircle(color = accent, radius = r * scale)
-                                }
-                            } else {
-                                Box(
-                                    Modifier.align(Alignment.TopCenter)
-                                        .padding(top = 16.dp)
-                                        .size(9.dp)
-                                        .background(MaterialTheme.colorScheme.outline, CircleShape),
-                                )
-                            }
-                        }
-                    }
                     MarkLine(
                         item = item,
                         textIndex = textIndex,
@@ -534,14 +418,6 @@ private fun ReadingBody(
                 scope = scope,
                 modifier = Modifier.width(22.dp).fillMaxHeight(),
             )
-        }
-        // Quiet, sticky, not a nag: the chip exists only while a checkpoint is
-        // actually on screen, then disappears with it.
-        visibleCheckpoint?.let { checkpoint ->
-            TextButton(
-                onClick = { pauseAtCheckpoint(checkpoint) },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) { Text("Pause here", style = MaterialTheme.typography.labelLarge) }
         }
         Button(
             onClick = {
@@ -988,8 +864,13 @@ private fun MarkLine(
                         shadowElevation = 4.dp,
                     ) {
                         Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                            val wordStart = item.startChar + menu.word.first
+                            val wordEnd = item.startChar + menu.word.last + 1
+                            val lit = marks.any {
+                                it.kind == AnnotationKind.HIGHLIGHT && it.startChar < wordEnd && it.endChar > wordStart
+                            }
                             TextButton(onClick = { onAddHighlight(menu) }) {
-                                Text("Highlight", color = MaterialTheme.colorScheme.inverseOnSurface)
+                                Text(if (lit) "Remove highlight" else "Highlight", color = MaterialTheme.colorScheme.inverseOnSurface)
                             }
                             TextButton(onClick = { onOpenNote(menu) }) {
                                 Text("Note", color = MaterialTheme.colorScheme.inverseOnSurface)

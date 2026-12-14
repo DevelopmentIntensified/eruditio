@@ -239,6 +239,18 @@ class FakeGleaningStore : GleaningStore {
         return saved
     }
 
+    override suspend fun rewrite(sessionId: Long, takeaway: String): Gleaning? {
+        val row = rows[sessionId]?.takeIf { it.status == Status.SAVED } ?: return null
+        val updated = row.saved!!.copy(takeaway = takeaway.trim())
+        rows[sessionId] = row.copy(saved = updated)
+        return updated
+    }
+
+    override suspend fun delete(sessionId: Long) {
+        val row = rows[sessionId] ?: return
+        if (row.status == Status.SAVED) rows[sessionId] = row.copy(status = Status.DISCARDED)
+    }
+
     override suspend fun all(): List<Gleaning> =
         rows.values.filter { it.status == Status.SAVED }.map { it.saved!! }
 

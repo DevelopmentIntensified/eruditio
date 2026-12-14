@@ -84,7 +84,15 @@ fun wordRangeAt(text: String, offset: Int): IntRange? {
     // Punctuation does not extend a word: a trailing comma belongs to the
     // sentence, not to the highlighted span. Simplified word rule; drag
     // selection can subsume it later.
-    val isWord = { i: Int -> text[i].isLetterOrDigit() }
+    // An apostrophe or hyphen BETWEEN letters stays inside the word ("don't",
+    // "well-known"); at an edge it is punctuation like any other.
+    val isWord = { i: Int ->
+        val c = text[i]
+        c.isLetterOrDigit() ||
+            ((c == '\'' || c == '\u2019' || c == '-') &&
+                i > 0 && i + 1 < text.length &&
+                text[i - 1].isLetterOrDigit() && text[i + 1].isLetterOrDigit())
+    }
     fun wordStartFrom(i: Int): Int {
         var s = i
         while (s > 0 && isWord(s - 1)) s--

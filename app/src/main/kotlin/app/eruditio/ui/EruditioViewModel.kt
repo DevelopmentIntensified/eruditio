@@ -189,6 +189,20 @@ class EruditioViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 
+    fun editGleaning(sessionId: Long, takeaway: String) {
+        viewModelScope.launch {
+            container.gleanings.rewrite(sessionId, takeaway)
+            refresh()
+        }
+    }
+
+    fun deleteGleaning(sessionId: Long) {
+        viewModelScope.launch {
+            container.gleanings.delete(sessionId)
+            refresh()
+        }
+    }
+
     fun titleOf(textId: String): String = container.library.meta(textId)?.title ?: textId
 
     fun titleOfConcept(conceptId: String): String = titleOf(conceptId.substringBefore('#'))

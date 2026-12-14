@@ -36,6 +36,17 @@ class RoomGleaningStore(
         return entity.toGleaning()
     }
 
+    override suspend fun rewrite(sessionId: Long, takeaway: String): Gleaning? {
+        val text = takeaway.trim()
+        require(text.isNotEmpty()) { "A gleaning needs the reader's takeaway" }
+        if (dao.rewriteTakeaway(sessionId, text) == 0) return null
+        return dao.saved(sessionId)?.toGleaning()
+    }
+
+    override suspend fun delete(sessionId: Long) {
+        dao.deleteSaved(sessionId)
+    }
+
     override suspend fun all(): List<Gleaning> = dao.all().map { it.toGleaning() }
 
     override suspend fun count(): Int = dao.count()

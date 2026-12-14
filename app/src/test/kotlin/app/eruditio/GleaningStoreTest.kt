@@ -106,4 +106,34 @@ class GleaningStoreTest {
         store.complete(7L)
         assertNull(store.latestPending())
     }
+
+    @Test
+    fun `rewriting a saved gleaning replaces only the takeaway`() = runTest {
+        store.save(saved())
+
+        val updated = store.rewrite(1L, "  A better thought.  ")
+
+        assertEquals("A better thought.", updated?.takeaway)
+        assertEquals("Piety", updated?.sourceContext)
+        assertEquals("A better thought.", store.all().single().takeaway)
+    }
+
+    @Test
+    fun `rewriting an unsaved gleaning does nothing`() = runTest {
+        store.prepare(pending())
+
+        assertNull(store.rewrite(1L, "Nope"))
+    }
+
+    @Test
+    fun `deleting a saved gleaning removes it and is not re-offered`() = runTest {
+        store.save(saved())
+
+        store.delete(1L)
+
+        assertTrue(store.all().isEmpty())
+        assertEquals(0, store.count())
+        assertTrue(store.isHandled(1L))
+        assertNull(store.pending(1L))
+    }
 }
