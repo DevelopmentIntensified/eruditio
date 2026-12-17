@@ -38,7 +38,7 @@ class ReaderText private constructor(
     companion object {
         /** Checkpoint spacing (ticket 14, variant A widened): an item whose
          * index sits at the rhythm's end (every 12th) is a checkpoint — a
-         * gutter dot, and a quiet "Pause here" chip while one is on screen. */
+         * tick on the margin rail. Sessions no longer pause at checkpoints. */
         private const val CHECKPOINT_SPACING = 12
 
         /** Blocks larger than this are cut into per-line items. */
@@ -66,14 +66,16 @@ class ReaderText private constructor(
                 if (block.isBlank()) continue
                 val trimmed = block.trim()
                 if (trimmed.length <= MAX_ITEM_CHARS) {
-                    items += ReaderItem(trimmed, blockStart, true)
+                    // Anchor at the first visible character, so offsets into
+                    // item.text (highlights, notes) line up with the source.
+                    items += ReaderItem(trimmed, blockStart + (block.length - block.trimStart().length), true)
                 } else {
                     var idx = 0
                     var first = true
                     for (line in block.split("\n")) {
                         val t = line.trim()
                         if (t.isNotEmpty()) {
-                            items += ReaderItem(t, blockStart + idx, first)
+                            items += ReaderItem(t, blockStart + idx + (line.length - line.trimStart().length), first)
                             first = false
                         }
                         idx += line.length + 1

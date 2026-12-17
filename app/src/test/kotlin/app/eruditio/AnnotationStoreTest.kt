@@ -130,4 +130,11 @@ class AnnotationPlacementTest {
         assertNotNull(wordRangeAt(text, 99))
         assertFalse(wordRangeAt(text, 99)!!.isEmpty())
     }
+
+    @Test
+    fun `apostrophes and hyphens inside a word stay with it`() {
+        val t = "He didn't see the well-known road."
+        assertEquals("didn't", t.substring(wordRangeAt(t, 5)!!.let { it.first..it.last }))
+        assertEquals("well-known", t.substring(wordRangeAt(t, 18)!!.let { it.first..it.last }))
+    }
 }
