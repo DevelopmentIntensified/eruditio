@@ -66,6 +66,20 @@
                 android:value="Watches app openings so the chosen friction pause can appear; runs while other apps are foreground." />
         </service>
 
+        <!-- Local-only DNS tap for website interception (ADR 0008); never leaves the device. -->
+        <service
+            android:name=".intercept.DnsInterceptVpnService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local DNS filter so the pause screen can appear when a chosen website is opened; traffic is not inspected or sent anywhere." />
+        </service>
+
         <!-- Always-on arming: reboot or update re-arms the watcher and its watchdog. -->
         <receiver
             android:name=".intercept.WatcherBootReceiver"

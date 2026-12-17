@@ -17,6 +17,7 @@ class WatcherBootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 WatcherRuntime.log("receiver: ${intent.action} — arming")
                 WatcherRuntime.arm(context)
+                if (WebsiteTargets.filterEnabled(context)) DnsInterceptVpnService.startIfPermitted(context)
             }
             else -> Unit
         }

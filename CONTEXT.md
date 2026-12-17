@@ -10,6 +10,10 @@ An Android app that intercepts habitual scrolling and repays the moment with rea
 The moment a target app reaches the foreground and Eruditio shows the pause screen over it.
 _Avoid_: Block (hard-blocking is prohibited by design)
 
+**Target website**:
+A user-chosen domain (and its subdomains) that gets intercepted in any browser via the local DNS filter; same pause screen and Continue.
+_Avoid_: Blocked site
+
 **Target app**:
 A user-chosen scroll app that gets intercepted; sensible defaults are present on first run.
 _Avoid_: Blocked app, banned app

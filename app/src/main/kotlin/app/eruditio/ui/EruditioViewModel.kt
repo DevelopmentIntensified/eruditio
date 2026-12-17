@@ -17,7 +17,9 @@ import app.eruditio.core.SessionStart
 import app.eruditio.core.TrialGate
 import app.eruditio.core.WeekDot
 import app.eruditio.intercept.TargetApp
+import app.eruditio.intercept.DnsInterceptVpnService
 import app.eruditio.intercept.TargetApps
+import app.eruditio.intercept.WebsiteTargets
 import app.eruditio.ui.theme.Palette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -65,6 +67,31 @@ class EruditioViewModel(private val container: AppContainer) : ViewModel() {
     val targets: List<TargetApp> = TargetApps.defaults()
     private val selectedTargetState = MutableStateFlow(TargetApps.selected(container.appContext).map { it.packageId }.toSet())
     val selectedTargets: StateFlow<Set<String>> = selectedTargetState
+
+    private val websiteState = MutableStateFlow(WebsiteTargets.domains(container.appContext))
+    val websites: StateFlow<Set<String>> = websiteState
+    private val websiteFilterState = MutableStateFlow(WebsiteTargets.filterEnabled(container.appContext))
+    val websiteFilterEnabled: StateFlow<Boolean> = websiteFilterState
+
+    /** False when [input] is not a usable hostname. */
+    fun addWebsite(input: String): Boolean {
+        val ok = WebsiteTargets.add(container.appContext, input)
+        websiteState.value = WebsiteTargets.domains(container.appContext)
+        return ok
+    }
+
+    fun removeWebsite(domain: String) {
+        WebsiteTargets.remove(container.appContext, domain)
+        websiteState.value = WebsiteTargets.domains(container.appContext)
+    }
+
+    /** Turn the filter on (after VPN consent) or off. */
+    fun setWebsiteFilter(enabled: Boolean) {
+        val ctx = container.appContext
+        if (enabled) DnsInterceptVpnService.startIfPermitted(ctx) else DnsInterceptVpnService.stop(ctx)
+        WebsiteTargets.setFilterEnabled(ctx, enabled)
+        websiteFilterState.value = enabled
+    }
 
     fun toggleTarget(packageId: String) {
         val current = selectedTargetState.value
