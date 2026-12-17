@@ -70,6 +70,8 @@ fun App(vm: EruditioViewModel) {
                         totalCount = progressState.gleaningCount,
                         modifier = Modifier.fillMaxSize(),
                         titleOf = vm::titleOf,
+                        onEdit = vm::editGleaning,
+                        onDelete = vm::deleteGleaning,
                     )
                     AppTab.PROGRESS -> ProgressScreen(
                         progressState,

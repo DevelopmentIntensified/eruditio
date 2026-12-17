@@ -233,6 +233,15 @@ interface GleaningDao {
 
     @Query("UPDATE gleanings SET status = 'discarded' WHERE sessionId = :sessionId AND status = 'pending'")
     suspend fun discard(sessionId: Long)
+
+    @Query("UPDATE gleanings SET status = 'discarded' WHERE sessionId = :sessionId AND status = 'saved'")
+    suspend fun deleteSaved(sessionId: Long)
+
+    @Query("UPDATE gleanings SET takeaway = :takeaway WHERE sessionId = :sessionId AND status = 'saved'")
+    suspend fun rewriteTakeaway(sessionId: Long, takeaway: String): Int
+
+    @Query("SELECT * FROM gleanings WHERE sessionId = :sessionId AND status = 'saved'")
+    suspend fun saved(sessionId: Long): GleaningEntity?
 }
 
 @Dao

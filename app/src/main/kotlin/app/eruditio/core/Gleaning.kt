@@ -186,6 +186,12 @@ interface GleaningStore {
     suspend fun discard(sessionId: Long)
     suspend fun isHandled(sessionId: Long): Boolean
     suspend fun save(draft: GleaningDraft): Gleaning
+
+    /** Replaces the takeaway on a saved gleaning; null when it is not saved. */
+    suspend fun rewrite(sessionId: Long, takeaway: String): Gleaning?
+
+    /** Removes a saved gleaning. The row stays as a tombstone so the session is never re-offered. */
+    suspend fun delete(sessionId: Long)
     suspend fun all(): List<Gleaning>
     suspend fun count(): Int
 }

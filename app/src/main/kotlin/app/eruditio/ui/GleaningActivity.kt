@@ -136,6 +136,7 @@ private fun GleaningFlow(
             onKeepPair = onKeepPair,
             onSave = onSave,
             onStartOver = onStartOver,
+            onSkip = onDiscard,
             onFinished = onFinished,
         )
     }
@@ -150,6 +151,7 @@ private fun NoticeCompareKeep(
     onKeepPair: () -> Unit,
     onSave: () -> Unit,
     onStartOver: () -> Unit,
+    onSkip: () -> Unit,
     onFinished: () -> Unit,
 ) {
     Column(
@@ -186,6 +188,10 @@ private fun NoticeCompareKeep(
                     enabled = state.takeaway.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Compare my reading →") }
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
+                    Text("End without a gleaning")
+                }
             }
             GleaningStep.COMPARE -> {
                 PaperHeader(

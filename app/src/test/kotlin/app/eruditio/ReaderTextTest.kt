@@ -162,4 +162,13 @@ class ReaderTextTest {
         assertEquals(8L, rt.startCharAt(1))
         assertNull(rt.startCharAt(12))
     }
+
+    @Test
+    fun `item start points at first visible character when the block has leading whitespace`() {
+        val text = "First.\n\n   Second."
+        val rt = ReaderText.of(text, "")
+        val second = rt.items[1]
+        assertEquals("Second.", second.text)
+        assertEquals(text.indexOf("Second.").toLong(), second.startChar)
+    }
 }
