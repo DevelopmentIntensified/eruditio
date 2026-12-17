@@ -113,7 +113,8 @@ class PauseActivity : androidx.activity.ComponentActivity() {
                 )
             }
             Text(
-                "Opening ${target.substringAfterLast('.')}",
+                if (target.startsWith(WebsiteTargets.LOG_PREFIX)) "Opening ${target.removePrefix(WebsiteTargets.LOG_PREFIX)}"
+                else "Opening ${target.substringAfterLast('.')}",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -136,7 +137,7 @@ class PauseActivity : androidx.activity.ComponentActivity() {
                     onClick = { cont(target); finish() },
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Continue to the app") }
+                ) { Text(if (target.startsWith(WebsiteTargets.LOG_PREFIX)) "Continue to the site" else "Continue to the app") }
             }
         }
     }

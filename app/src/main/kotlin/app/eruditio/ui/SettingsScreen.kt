@@ -89,6 +89,7 @@ internal fun SettingsScreen(vm: EruditioViewModel, modifier: Modifier) {
                 }
             }
         }
+        WebsitesCard(vm)
         WatcherCard()
         PaperSectionHeader("Reading")
         PaperSurface(Modifier.fillMaxWidth()) {
@@ -227,6 +228,63 @@ private fun BugReportSheet(onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+
+@Composable
+private fun WebsitesCard(vm: EruditioViewModel) {
+    val context = LocalContext.current
+    val sites by vm.websites.collectAsState()
+    val enabled by vm.websiteFilterEnabled.collectAsState()
+    var draft by rememberSaveable { mutableStateOf("") }
+    var invalid by remember { mutableStateOf(false) }
+    val consent = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { if (it.resultCode == android.app.Activity.RESULT_OK) vm.setWebsiteFilter(true) }
+
+    PaperSurface(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Intercepted websites", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("The pause screen appears when one of these is opened in any browser.", style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Watch websites", style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { on ->
+                        if (!on) vm.setWebsiteFilter(false) else {
+                            val ask = android.net.VpnService.prepare(context)
+                            if (ask == null) vm.setWebsiteFilter(true) else consent.launch(ask)
+                        }
+                    },
+                )
+            }
+            Text(
+                "Uses a local-only VPN connection to notice site names. Nothing is inspected, stored or sent off this device, and other traffic does not pass through it. Browsers using secure DNS (DoH) are not seen.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            sites.forEach { d ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(d, style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { vm.removeWebsite(d) }) { Text("Remove") }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextField(
+                    value = draft,
+                    onValueChange = { draft = it; invalid = false },
+                    placeholder = { Text("example.com") },
+                    singleLine = true,
+                    isError = invalid,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = {
+                    if (vm.addWebsite(draft)) draft = "" else invalid = true
+                }) { Text("Add") }
+            }
+            if (invalid) Text("That is not a website name.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }
