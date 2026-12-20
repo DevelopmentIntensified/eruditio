@@ -264,5 +264,12 @@
     "author": "William Garden Blaikie",
     "file": "livingstone.txt",
     "group": "biography"
+  },
+  {
+    "id": "white-nights",
+    "title": "White Nights",
+    "author": "Fyodor Dostoevsky",
+    "file": "white-nights.txt",
+    "group": "christian"
   }
 ]
